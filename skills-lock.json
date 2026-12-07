@@ -1,262 +1,283 @@
 {
-  "version": 1,
   "skills": {
     "agent-browser": {
+      "computedHash": "a2eb7d7bbec1d21186e279c541f6b55eb99bd8f7f63b62675039ec05b80053ea",
+      "skillPath": "skills/agent-browser/SKILL.md",
       "source": "vercel-labs/agent-browser",
       "sourceType": "github",
-      "skillPath": "skills/agent-browser/SKILL.md",
-      "computedHash": "dd491d53824ad9286ec950aee667098446332429a6d41fe28b4ba11f1959264c",
       "via": "@antfu/skills"
     },
     "antfu": {
+      "commit": "891e3274dce6202665d6ad8bf5c5e629c102f31f",
+      "computedHash": "f4f1d301472e7623d7eaac7e5a72cbf35c00fd28439675a5ccff202a5dbe1110",
+      "skillPath": "skills/antfu/SKILL.md",
       "source": "antfu/skills",
       "sourceType": "github",
-      "skillPath": "skills/antfu/SKILL.md",
-      "computedHash": "46935e4dc837849a1df6fa968c3ec32c647bd0faecf34f7a3577503f85d7bc52",
       "via": "@antfu/skills"
     },
     "antfu-create-pr": {
+      "commit": "891e3274dce6202665d6ad8bf5c5e629c102f31f",
+      "computedHash": "6e2a554baf6231020bedb6b9641a34ec53c0505a7e132db0fcd9498e095d5f9c",
+      "skillPath": "skills/antfu-create-pr/SKILL.md",
       "source": "antfu/skills",
       "sourceType": "github",
-      "skillPath": "skills/antfu-create-pr/SKILL.md",
-      "computedHash": "878fb679c379970a3bc7e6184ae8771fee5bf99f2d09a52884979666275fe7fe",
       "via": "@antfu/skills"
     },
     "antfu-issue-triage": {
+      "commit": "891e3274dce6202665d6ad8bf5c5e629c102f31f",
+      "computedHash": "35f74e7f8f98682e77d7c307f0f586a06f215cfda81d61b26a4e6acbbfe36e91",
+      "skillPath": "skills/antfu-issue-triage/SKILL.md",
       "source": "antfu/skills",
       "sourceType": "github",
-      "skillPath": "skills/antfu-issue-triage/SKILL.md",
-      "computedHash": "34f50f30effac696d1bc4111c7cb21dc46da76aee1732b24207b930899e6acfa",
       "via": "@antfu/skills"
     },
     "antfu-query": {
+      "commit": "891e3274dce6202665d6ad8bf5c5e629c102f31f",
+      "computedHash": "754eaf1acedebcbc72e126e0db6a0212ed5a4f1ec57c5295e063aeaa39bec5ed",
+      "skillPath": "skills/antfu-query/SKILL.md",
       "source": "antfu/skills",
       "sourceType": "github",
-      "skillPath": "skills/antfu-query/SKILL.md",
-      "computedHash": "e01b67f821ba83de48b00bf0a3fe930239ba7bc9c075665cd4435d944c466b9b",
+      "via": "@antfu/skills"
+    },
+    "antfu-review": {
+      "commit": "891e3274dce6202665d6ad8bf5c5e629c102f31f",
+      "computedHash": "de789253d2b824d991cffee292a0048e54b6b8750605293e5d019ceb1b4793da",
+      "skillPath": "skills/antfu-review/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github",
       "via": "@antfu/skills"
     },
     "antfu-simplify": {
+      "commit": "891e3274dce6202665d6ad8bf5c5e629c102f31f",
+      "computedHash": "36a684783c6cafa65cd81a35c5c0952d849ba6d69981e01b84c6d2e935638b12",
+      "skillPath": "skills/antfu-simplify/SKILL.md",
       "source": "antfu/skills",
       "sourceType": "github",
-      "skillPath": "skills/antfu-simplify/SKILL.md",
-      "computedHash": "d48dc27f87a7e1027ad2a8a5aa9cb9c171e3f5f31fa83deb71cfed242407c478",
+      "via": "@antfu/skills"
+    },
+    "antfu-upgrade-deps": {
+      "commit": "891e3274dce6202665d6ad8bf5c5e629c102f31f",
+      "computedHash": "4181bc7fed7e5faf2b835c8470cdecb30ff43fc0c7373fae2827a6b59e59839c",
+      "skillPath": "skills/antfu-upgrade-deps/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github",
       "via": "@antfu/skills"
     },
     "cloudflare": {
-      "source": "cloudflare/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/cloudflare/SKILL.md",
-      "computedHash": "f08c8c1be96dfad7f9d5418b1345477dd2e55af58c8da01326c9a2616c7ed721"
+      "source": "cloudflare/skills",
+      "sourceType": "github"
     },
     "code-review": {
+      "computedHash": "01451680bee1eec827067cff76ef6c64541bbfe08646e87fcd8f08d47e643e10",
+      "skillPath": "skills/engineering/code-review/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github",
-      "skillPath": "skills/engineering/code-review/SKILL.md",
-      "computedHash": "57cfd4ceb011f05e58a1a4f4cad3b2e03419d371f8990f4bcb32ff0d435a039f",
       "via": "@antfu/skills"
     },
     "codebase-design": {
+      "computedHash": "721a6a709001482b70d4ecd3a7880a84ec158170236b999b1f14a8a321e20059",
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github",
-      "skillPath": "skills/engineering/codebase-design/SKILL.md",
-      "computedHash": "b2888e4f4e8c0af3bfd557575a64b905c44e6248c3101d72077816882b3a92b9",
       "via": "@antfu/skills"
     },
     "create-adaptable-composable": {
+      "computedHash": "7e2a1f90dc400bfee0067e0c9fb74180be650765a93088918456cd9fdedad635",
+      "skillPath": "skills/create-adaptable-composable/SKILL.md",
       "source": "vuejs-ai/skills",
       "sourceType": "github",
-      "skillPath": "skills/create-adaptable-composable/SKILL.md",
-      "computedHash": "2f215126499d29a733be980ef9ce8f4ffb5f25a8831aec965d86c0cd21b2c5d2",
       "via": "@antfu/skills"
     },
     "dry-refactoring": {
+      "computedHash": "a1271fcaf6f275edf3b71f06371efe0ce346c44d1095114b311d66e6a9ed3d82",
+      "skillPath": "skills/dry-refactoring/SKILL.md",
       "source": "kucherenko/jscpd",
       "sourceType": "github",
-      "skillPath": "skills/dry-refactoring/SKILL.md",
-      "computedHash": "19627dbe7cd77278269ec93a4f514e2709687cb442ca1ea5136ac16b97df41bc",
       "via": "@antfu/skills"
     },
     "durable-objects": {
-      "source": "cloudflare/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/durable-objects/SKILL.md",
-      "computedHash": "f328205f9d11381902a160ace4622cd1ac9602acba00b091f6d63f59a6869900"
+      "source": "cloudflare/skills",
+      "sourceType": "github"
     },
     "frontend-design": {
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
       "source": "anthropics/skills",
       "sourceType": "github",
-      "skillPath": "skills/frontend-design/SKILL.md",
-      "computedHash": "89496d5dd00f4810205f351759594fc2742bf8eea85a2f2b2d1de59f4bd91576",
       "via": "@antfu/skills"
     },
     "grill-me": {
+      "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github",
-      "skillPath": "skills/productivity/grill-me/SKILL.md",
-      "computedHash": "9cdbb4b8f7a3aeaef82e6230c9e823500d4a8a1214c726cf342cf9829d34fc7d",
       "via": "@antfu/skills"
     },
     "grilling": {
+      "computedHash": "74de5501c2b0cec8410bf4ebc9eaddc84f6f7706e04d2c70a814872b1c44e410",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github",
-      "skillPath": "skills/productivity/grilling/SKILL.md",
-      "computedHash": "ef1641a2047b71b60f1942cd35efb47d3afc9d584dff5a0b01f8c7db923aaa08",
       "via": "@antfu/skills"
     },
     "handoff": {
+      "computedHash": "f60a2c3688379b7a306b3a7b8dd4120eab39da44c74fa2cb62d6424935f04aa7",
+      "skillPath": "skills/productivity/handoff/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github",
-      "skillPath": "skills/productivity/handoff/SKILL.md",
-      "computedHash": "8ebcf017c0a59681f3c2f1ebf90e32f481954a068181a75151c44aa2c55de4b4",
       "via": "@antfu/skills"
     },
     "i-have-adhd": {
+      "computedHash": "894c54f32643b3ff9f626bbb758f12a704c354dbf8ce6b4939f7971a16827ae1",
+      "skillPath": "skills/i-have-adhd/SKILL.md",
       "source": "ayghri/i-have-adhd",
       "sourceType": "github",
-      "skillPath": "skills/i-have-adhd/SKILL.md",
-      "computedHash": "e12ff08dfe4b5baae7065c2f05a5738b8a55f3ccbed82ba45f5496c8e83b2a25",
       "via": "@antfu/skills"
     },
     "improve": {
+      "computedHash": "9e8fe9ea4f9a0e4155801d1624e38ca23798467bb88b447efaa5120f7b1fe802",
+      "skillPath": "skills/improve/SKILL.md",
       "source": "shadcn/improve",
       "sourceType": "github",
-      "skillPath": "skills/improve/SKILL.md",
-      "computedHash": "39a9358732dcff385e9e4d3e60b4547856f834e54a58b35e455aa9bd49928c13",
       "via": "@antfu/skills"
     },
     "nuxt": {
-      "source": "onmax/nuxt-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/nuxt/SKILL.md",
-      "computedHash": "b6be0d9140c9fffa04f0519f2900e69793bac303597ed9a8e92c7a9008b59e40"
+      "source": "onmax/nuxt-skills",
+      "sourceType": "github"
     },
     "nuxt-modules": {
+      "computedHash": "",
+      "skillPath": "skills/nuxt-modules/SKILL.md",
       "source": "onmax/nuxt-skills",
       "sourceType": "github",
-      "skillPath": "skills/nuxt-modules/SKILL.md",
-      "computedHash": "6cb8128c38773b0fa1e5cd3f4eb3f2a68cdb48c1600b1dc2987188f3075d8220",
       "via": "@antfu/skills"
     },
     "research": {
+      "computedHash": "5bd6a6b833227dd87ee023c2d4734f4c349f290140514bb80bdc041ead1e837e",
+      "skillPath": "skills/engineering/research/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github",
-      "skillPath": "skills/engineering/research/SKILL.md",
-      "computedHash": "c8c1cba327a6f824b554cd978079a3dadd7406d73174f8fb9bfef58824691970",
       "via": "@antfu/skills"
     },
     "simple-english": {
+      "computedHash": "0e27c4c4f0baed6bc900a0a7d23ba7477344883291adf171de151e3beac92773",
+      "skillPath": "skills/simple-english/SKILL.md",
       "source": "AminBlg/SimpleEnglish",
       "sourceType": "github",
-      "skillPath": "skills/simple-english/SKILL.md",
-      "computedHash": "bd1d3cad1bbe29dd289d0e81a10d5ce5c5224f89f769f482f14529b8effdcb90",
       "via": "@antfu/skills"
     },
     "tdd": {
+      "computedHash": "e3e0f78ff1c2d52ffefa0378baa1e80e129d359288cf9a56f4e59afcd2aac86c",
+      "skillPath": "skills/engineering/tdd/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github",
-      "skillPath": "skills/engineering/tdd/SKILL.md",
-      "computedHash": "daf55026f456af104a72fa43247f7bcec89e5127316dc5b1b8d675d6a9d8ce94",
       "via": "@antfu/skills"
     },
     "teach": {
+      "computedHash": "31bb3eed09dd2787e290e933def99fbf7d65044a29119c224af47c01404ab228",
+      "skillPath": "skills/productivity/teach/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github",
-      "skillPath": "skills/productivity/teach/SKILL.md",
-      "computedHash": "81c196426808c270a9d4688be291405c038bba11f020b9fe10098ad0f1d8c132",
       "via": "@antfu/skills"
     },
     "to-questionnaire": {
+      "computedHash": "0bcb2b31a45a3d176daa07c16d6532ee7819b802de081090c3fa856702767b13",
+      "skillPath": "skills/productivity/to-questionnaire/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github",
-      "skillPath": "skills/productivity/to-questionnaire/SKILL.md",
-      "computedHash": "befbec7005695163741a57bc94810dc5048fb766baaa485d5160b1d7f86335c1",
       "via": "@antfu/skills"
     },
     "turnstile-spin": {
-      "source": "cloudflare/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/turnstile-spin/SKILL.md",
-      "computedHash": "3a27698abc37d9e6be50af36dc28986e6b29ab3bc10831d988158667fd1d27ac"
+      "source": "cloudflare/skills",
+      "sourceType": "github"
     },
     "unslop": {
+      "computedHash": "204151f4d5cb9adf24f81e4b4f4142b91077d332e71c78511ce7a6a6083660da",
+      "skillPath": "pstack/skills/unslop/SKILL.md",
       "source": "cursor/plugins",
       "sourceType": "github",
-      "skillPath": "pstack/skills/unslop/SKILL.md",
-      "computedHash": "eca0ad9fa3a3867c83f3aaf3a058e247a569c8976a68ca423a569b93eb86de5d",
       "via": "@antfu/skills"
     },
     "vite": {
-      "source": "onmax/nuxt-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/vite/SKILL.md",
-      "computedHash": "6d10746c4ee5898287e9cd6c6676bd6d1a50ecf2153e9fb94ae070d39ee34b90"
+      "source": "onmax/nuxt-skills",
+      "sourceType": "github"
     },
     "vue": {
-      "source": "onmax/nuxt-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/vue/SKILL.md",
-      "computedHash": "e3471effe01c99c7524d5890737cb02a33d0933bdf7266bb09924e969cf4e837"
+      "source": "onmax/nuxt-skills",
+      "sourceType": "github"
     },
     "vue-best-practices": {
+      "computedHash": "2b4ee45c8b9d77d99896c510ca1c0ecb56914b7bdda84dcbd872f3941d3b9f54",
+      "skillPath": "skills/vue-best-practices/SKILL.md",
       "source": "vuejs-ai/skills",
       "sourceType": "github",
-      "skillPath": "skills/vue-best-practices/SKILL.md",
-      "computedHash": "2f4da0a95f19b225e784981413f727ff03bfdec7818a1e5bb0a477aab633095e",
       "via": "@antfu/skills"
     },
     "vue-debug-guides": {
+      "computedHash": "ede183882859cc9abf9425590a8adc66823879dd70484d0ea197cfcf6b3fbba4",
+      "skillPath": "skills/vue-debug-guides/SKILL.md",
       "source": "vuejs-ai/skills",
       "sourceType": "github",
-      "skillPath": "skills/vue-debug-guides/SKILL.md",
-      "computedHash": "29e3785d80245a64ead02602062d859f6e6553b506614ac75a1ead7f1e1529da",
       "via": "@antfu/skills"
     },
     "vue-pinia-best-practices": {
+      "computedHash": "3f7ab354e80570361571e9dbb6d90b9495d2d214c15fca788da6b8a181cd1cff",
+      "skillPath": "skills/vue-pinia-best-practices/SKILL.md",
       "source": "vuejs-ai/skills",
       "sourceType": "github",
-      "skillPath": "skills/vue-pinia-best-practices/SKILL.md",
-      "computedHash": "d4ba913bec21910b8e37b2115cd964df2dc43ad62346b981c7b88d4ddc8cf792",
       "via": "@antfu/skills"
     },
     "vue-router-best-practices": {
+      "computedHash": "6618c4b95765c4777de9d1d6500b372836c73ecc5ad0f4134ac65f71fb06513f",
+      "skillPath": "skills/vue-router-best-practices/SKILL.md",
       "source": "vuejs-ai/skills",
       "sourceType": "github",
-      "skillPath": "skills/vue-router-best-practices/SKILL.md",
-      "computedHash": "f0745ed318c113e592ab4a9ded57ceadd0db2edab00cdb46b216c83f5ce0799e",
       "via": "@antfu/skills"
     },
     "vue-testing-best-practices": {
+      "computedHash": "f4dc766acbf3883e5840669dbc347d519b084f559db6704ea6257b8e2443cdec",
+      "skillPath": "skills/vue-testing-best-practices/SKILL.md",
       "source": "vuejs-ai/skills",
       "sourceType": "github",
-      "skillPath": "skills/vue-testing-best-practices/SKILL.md",
-      "computedHash": "58d365899f54be9e5fa2c2e455093f9567620600578ae92aaa2f31d9b19a59ad",
       "via": "@antfu/skills"
     },
     "web-perf": {
-      "source": "cloudflare/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/web-perf/SKILL.md",
-      "computedHash": "72d0dd9706147e19bf3c1a36fdc02570f77685541d89d901a3a2f570824ba3cb"
+      "source": "cloudflare/skills",
+      "sourceType": "github"
     },
     "workers-best-practices": {
-      "source": "cloudflare/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/workers-best-practices/SKILL.md",
-      "computedHash": "e12970301753ed7eaa5ca375d4b98e0e36c9554e8f2809cb4b543c2ea7d9b4b8"
+      "source": "cloudflare/skills",
+      "sourceType": "github"
     },
     "wrangler": {
-      "source": "cloudflare/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/wrangler/SKILL.md",
-      "computedHash": "9b410cfe14c41d3d4ace5d42e2e19f4eb96104c659b5ed45abf341db28d81029"
+      "source": "cloudflare/skills",
+      "sourceType": "github"
     },
     "writing-for-agents": {
+      "computedHash": "e79a2476b2417b228922453478d9505a6b9af19f3a412e560728ce62ed3555ca",
+      "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github",
-      "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
-      "computedHash": "95da47fc97af998e85b7d7e6d57b3ac76727c1e290cfe9ea09005aacb826959f",
       "via": "@antfu/skills"
     }
-  }
+  },
+  "version": 2
 }
