@@ -87,6 +87,7 @@ export class GameRoom extends DurableObject<Env> {
     if (!room || room.players.length === 0) {
       const next = nextCategory([])
       room = {
+        roundId: '',
         currentCategory: next.category,
         usedCategories: next.usedCategories,
         players: [],
@@ -105,7 +106,7 @@ export class GameRoom extends DurableObject<Env> {
     resetRound(room)
     this.saveRoom(room)
     peer.subscribe(TOPIC)
-    broadcast(peer, { type: 'newCategory', value: room.currentCategory })
+    broadcast(peer, { type: 'newCategory', roundId: room.roundId, value: room.currentCategory })
     peer.send({ type: 'streak', value: room.streak } satisfies ServerMessage)
   }
 
@@ -142,27 +143,28 @@ export class GameRoom extends DurableObject<Env> {
         room.usedCategories = next.usedCategories
         resetRound(room)
         this.saveRoom(room)
-        broadcast(peer, { type: 'newCategory', value: room.currentCategory })
+        broadcast(peer, { type: 'newCategory', roundId: room.roundId, value: room.currentCategory })
         return
       }
-      case 'playerInput':
-        if (player.revealed || room.allRevealed)
-          return
-        player.input = command.value
-        this.saveRoom(room)
-        peer.publish(TOPIC, command satisfies ServerMessage)
-        return
-      case 'reveal':
-        if (player.revealed || room.allRevealed)
+      case 'reveal': {
+        if (command.roundId !== room.roundId || player.revealed || room.allRevealed)
           return
 
+        const partner = room.players.find(other => other.id !== player.id)
+        const allRevealed = partner?.revealed === true
+        player.input = command.value
         player.revealed = true
-        room.allRevealed = room.players.length === MAX_PLAYERS && room.players.every(player => player.revealed)
+        room.allRevealed = allRevealed
         this.saveRoom(room)
-        peer.publish(TOPIC, { type: 'peerRevealed' } satisfies ServerMessage)
-        if (room.allRevealed)
-          broadcast(peer, { type: 'allRevealed' })
+        if (allRevealed) {
+          peer.send({ type: 'allRevealed', value: partner.input } satisfies ServerMessage)
+          peer.publish(TOPIC, { type: 'allRevealed', value: player.input } satisfies ServerMessage)
+        }
+        else {
+          peer.publish(TOPIC, { type: 'peerRevealed' } satisfies ServerMessage)
+        }
         return
+      }
       case 'streak':
         room.streak = Math.min(5, Math.max(0, command.value))
         this.saveRoom(room)
@@ -187,7 +189,7 @@ export class GameRoom extends DurableObject<Env> {
     else {
       resetRound(room)
       this.saveRoom(room)
-      peer.publish(TOPIC, { type: 'newCategory', value: room.currentCategory } satisfies ServerMessage)
+      peer.publish(TOPIC, { type: 'newCategory', roundId: room.roundId, value: room.currentCategory } satisfies ServerMessage)
     }
   }
 }

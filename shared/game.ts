@@ -5,18 +5,16 @@ export const ROOM_ID_PATTERN = /^[A-Z0-9]{4,12}$/
 
 export type ClientMessage
   = | { type: 'newCategory' }
-    | { type: 'playerInput', value: string }
-    | { type: 'reveal' }
+    | { type: 'reveal', roundId: string, value: string }
     | { type: 'streak', value: number }
     | { type: 'resetStreak' }
 
 export type ServerMessage
-  = | { type: 'playerInput', value: string }
-    | { type: 'peerRevealed' }
+  = | { type: 'peerRevealed' }
     | { type: 'streak', value: number }
     | { type: 'resetStreak' }
-    | { type: 'newCategory', value: string }
-    | { type: 'allRevealed' }
+    | { type: 'newCategory', roundId: string, value: string }
+    | { type: 'allRevealed', value: string }
     | { type: 'error', value: string }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -42,14 +40,13 @@ export function parseClientMessage(value: unknown): ClientMessage | null {
   switch (value.type) {
     case 'newCategory':
       return { type: 'newCategory' }
-    case 'reveal':
-      return { type: 'reveal' }
     case 'resetStreak':
       return { type: 'resetStreak' }
-    case 'playerInput':
-      return typeof value.value === 'string'
+    case 'reveal':
+      return typeof value.roundId === 'string' && typeof value.value === 'string'
         ? {
-            type: 'playerInput',
+            type: 'reveal',
+            roundId: value.roundId,
             value: value.value.slice(0, MAX_INPUT_LENGTH),
           }
         : null
@@ -70,13 +67,6 @@ export function parseServerMessage(value: unknown): ServerMessage | null {
     return null
 
   switch (value.type) {
-    case 'playerInput':
-      return typeof value.value === 'string'
-        ? {
-            type: 'playerInput',
-            value: value.value.slice(0, MAX_INPUT_LENGTH),
-          }
-        : null
     case 'peerRevealed':
       return { type: 'peerRevealed' }
     case 'streak':
@@ -89,11 +79,16 @@ export function parseServerMessage(value: unknown): ServerMessage | null {
     case 'resetStreak':
       return { type: 'resetStreak' }
     case 'newCategory':
-      return typeof value.value === 'string'
-        ? { type: 'newCategory', value: value.value }
+      return typeof value.roundId === 'string' && typeof value.value === 'string'
+        ? { type: 'newCategory', roundId: value.roundId, value: value.value }
         : null
     case 'allRevealed':
-      return { type: 'allRevealed' }
+      return typeof value.value === 'string'
+        ? {
+            type: 'allRevealed',
+            value: value.value.slice(0, MAX_INPUT_LENGTH),
+          }
+        : null
     case 'error':
       return typeof value.value === 'string'
         ? { type: 'error', value: value.value }

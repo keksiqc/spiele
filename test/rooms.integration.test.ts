@@ -62,9 +62,9 @@ async function connect(room: string) {
     socket,
     messages,
     send: (message: ClientMessage) => socket.send(JSON.stringify(message)),
-    async next(type: ServerMessage['type']) {
+    async next<T extends ServerMessage['type']>(type: T) {
       await expect.poll(() => messages.some(message => message.type === type)).toBe(true)
-      return messages.splice(messages.findIndex(message => message.type === type), 1)[0]!
+      return messages.splice(messages.findIndex(message => message.type === type), 1)[0] as Extract<ServerMessage, { type: T }>
     },
   }
 }
@@ -89,15 +89,18 @@ describe('cloudflare game rooms', () => {
   it('shares normalized rooms, rejects a third player, and isolates other rooms', async () => {
     const alice = await join('ab12')
     const bob = await join('AB12')
-    expect(bob.category).toEqual(alice.category)
-    await alice.next('newCategory')
+    expect(bob.category.value).toBe(alice.category.value)
+    const category = await alice.next('newCategory')
+    expect(bob.category).toEqual(category)
 
     const rejected = await connect('AB12')
     expect(await rejected.next('error')).toEqual({ type: 'error', value: 'roomFull' })
 
     const other = await join('CD34')
-    alice.send({ type: 'playerInput', value: 'cat' })
-    expect(await bob.next('playerInput')).toEqual({ type: 'playerInput', value: 'cat' })
+    alice.send({ type: 'reveal', roundId: category.roundId, value: 'cat' })
+    await bob.next('peerRevealed')
+    bob.send({ type: 'reveal', roundId: category.roundId, value: 'dog' })
+    await bob.next('allRevealed')
     alice.send({ type: 'newCategory' })
     expect(await alice.next('newCategory')).toEqual(await bob.next('newCategory'))
     expect(other.messages).toEqual([])
@@ -106,35 +109,39 @@ describe('cloudflare game rooms', () => {
     other.socket.close()
   })
 
-  it('requires both players, ignores duplicate reveals, and starts a fresh round', async () => {
+  it('keeps answers private until both players submit and ignores stale or duplicate submissions', async () => {
     const alice = await join('REVEAL')
-    alice.send({ type: 'reveal' })
+    alice.send({ type: 'reveal', roundId: alice.category.roundId, value: 'solo answer' })
     // A subsequent command acts as a barrier for the preceding reveal.
     alice.send({ type: 'newCategory' })
-    await alice.next('newCategory')
+    const soloRound = await alice.next('newCategory')
     expect(alice.messages).toEqual([])
 
     const bob = await join('REVEAL')
-    await alice.next('newCategory')
-    alice.send({ type: 'reveal' })
-    await bob.next('peerRevealed')
-    alice.send({ type: 'reveal' })
-    bob.send({ type: 'reveal' })
-    await alice.next('peerRevealed')
-    await alice.next('allRevealed')
-    await bob.next('allRevealed')
-    alice.send({ type: 'reveal' })
+    const { roundId } = await alice.next('newCategory')
+    alice.send({ type: 'reveal', roundId: soloRound.roundId, value: 'stale answer' })
+    alice.send({ type: 'reveal', roundId, value: 'cat' })
+    alice.send({ type: 'reveal', roundId, value: 'duplicate answer' })
+    alice.send({ type: 'streak', value: 1 })
+    expect(await bob.next('peerRevealed')).toEqual({ type: 'peerRevealed' })
+    await bob.next('streak')
+    expect(bob.messages).toEqual([])
+
+    bob.send({ type: 'reveal', roundId, value: 'dog' })
+    expect(await alice.next('allRevealed')).toEqual({ type: 'allRevealed', value: 'dog' })
+    expect(await bob.next('allRevealed')).toEqual({ type: 'allRevealed', value: 'cat' })
+    alice.send({ type: 'reveal', roundId, value: 'late duplicate' })
     alice.send({ type: 'newCategory' })
-    await alice.next('newCategory')
+    const nextRound = await alice.next('newCategory')
     await bob.next('newCategory')
     expect(alice.messages).toEqual([])
     expect(bob.messages).toEqual([])
 
-    alice.send({ type: 'reveal' })
+    alice.send({ type: 'reveal', roundId: nextRound.roundId, value: '' })
     await bob.next('peerRevealed')
-    bob.send({ type: 'reveal' })
-    await alice.next('allRevealed')
-    await bob.next('allRevealed')
+    bob.send({ type: 'reveal', roundId: nextRound.roundId, value: 'pear' })
+    expect(await alice.next('allRevealed')).toEqual({ type: 'allRevealed', value: 'pear' })
+    expect(await bob.next('allRevealed')).toEqual({ type: 'allRevealed', value: '' })
     alice.socket.close()
     bob.socket.close()
   })
@@ -142,19 +149,19 @@ describe('cloudflare game rooms', () => {
   it('restores membership, category history, reveal state, and topics after hibernation', async () => {
     const alice = await join('SLEEP')
     const bob = await join('SLEEP')
-    await alice.next('newCategory')
-    alice.send({ type: 'reveal' })
+    const { roundId } = await alice.next('newCategory')
+    alice.send({ type: 'reveal', roundId, value: 'cat' })
     await bob.next('peerRevealed')
 
     await mf.unsafeEvictDurableObject('spiele', 'GameRoom', { name: 'SLEEP', webSockets: 'hibernate' })
 
-    bob.send({ type: 'reveal' })
-    await alice.next('allRevealed')
-    await bob.next('allRevealed')
+    bob.send({ type: 'reveal', roundId, value: 'dog' })
+    expect(await alice.next('allRevealed')).toEqual({ type: 'allRevealed', value: 'dog' })
+    expect(await bob.next('allRevealed')).toEqual({ type: 'allRevealed', value: 'cat' })
     bob.send({ type: 'newCategory' })
     const category = await alice.next('newCategory')
     expect(category).toEqual(await bob.next('newCategory'))
-    expect(category).not.toEqual(alice.category)
+    expect(category.value).not.toBe(alice.category.value)
     const rejected = await connect('SLEEP')
     expect(await rejected.next('error')).toEqual({ type: 'error', value: 'roomFull' })
     alice.socket.close()
@@ -171,7 +178,7 @@ describe('cloudflare game rooms', () => {
     await alice.next('newCategory')
 
     const replacement = await join('LEAVE')
-    expect(replacement.category).toEqual(alice.category)
+    expect(replacement.category.value).toBe(alice.category.value)
     await alice.next('newCategory')
     replacement.socket.close()
     await alice.next('newCategory')

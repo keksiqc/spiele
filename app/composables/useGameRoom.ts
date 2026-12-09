@@ -31,8 +31,10 @@ export function useGameRoom(callbacks: GameRoomCallbacks = {}) {
   const streak = ref(0)
   const socketUrl = shallowRef<string | undefined>()
   const intentionallyClosed = new WeakSet<WebSocket>()
+  let roundId = ''
 
   function resetRound() {
+    roundId = ''
     currentCategory.value = ''
     myInput.value = ''
     partnerInput.value = ''
@@ -65,9 +67,6 @@ export function useGameRoom(callbacks: GameRoomCallbacks = {}) {
     }
 
     switch (message.type) {
-      case 'playerInput':
-        partnerInput.value = message.value
-        break
       case 'peerRevealed':
         // This only means the other player is ready. The answers stay
         // hidden until the server confirms that every player revealed.
@@ -80,6 +79,7 @@ export function useGameRoom(callbacks: GameRoomCallbacks = {}) {
         streak.value = 0
         break
       case 'newCategory':
+        roundId = message.roundId
         currentCategory.value = message.value
         myInput.value = ''
         partnerInput.value = ''
@@ -88,6 +88,7 @@ export function useGameRoom(callbacks: GameRoomCallbacks = {}) {
         revealSent.value = false
         break
       case 'allRevealed':
+        partnerInput.value = message.value
         partnerRevealed.value = false
         revealed.value = true
         break
@@ -182,9 +183,14 @@ export function useGameRoom(callbacks: GameRoomCallbacks = {}) {
   }
 
   function updateInput(value: string) {
-    const boundedValue = value.slice(0, MAX_INPUT_LENGTH)
-    myInput.value = boundedValue
-    send({ type: 'playerInput', value: boundedValue })
+    myInput.value = value.slice(0, MAX_INPUT_LENGTH)
+  }
+
+  function reveal() {
+    if (!roundId || revealSent.value || revealed.value)
+      return
+    if (send({ type: 'reveal', roundId, value: myInput.value }))
+      revealSent.value = true
   }
 
   onBeforeUnmount(closeSocket)
@@ -205,5 +211,6 @@ export function useGameRoom(callbacks: GameRoomCallbacks = {}) {
     leave,
     send,
     updateInput,
+    reveal,
   }
 }

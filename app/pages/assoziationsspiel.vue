@@ -22,6 +22,7 @@ const {
   myInput,
   partnerInput,
   partnerRevealed,
+  reveal,
   revealSent,
   revealed,
   roomId,
@@ -46,7 +47,7 @@ const {
 })
 
 const inputLocked = computed(() => revealSent.value || revealed.value)
-const canReveal = computed(() => connected.value && !inputLocked.value)
+const canReveal = computed(() => connected.value && !!currentCategory.value && !inputLocked.value)
 const canResolve = computed(() => connected.value && revealed.value)
 const revealStatus = computed(() => {
   if (revealed.value)
@@ -125,13 +126,6 @@ function leaveRoom() {
 function handleInput(event: Event) {
   if (event.target instanceof HTMLInputElement)
     updateInput(event.target.value)
-}
-
-function handleReveal() {
-  if (!canReveal.value)
-    return
-  if (send({ type: 'reveal' }))
-    revealSent.value = true
 }
 
 function handleCorrect() {
@@ -405,7 +399,7 @@ useHead({
                   btn w-full btn-primary
                   sm:w-auto sm:min-w-56
                 "
-                @click="handleReveal"
+                @click="reveal"
               >
                 <Icon name="lucide:eye" aria-hidden="true" class="size-4" />
                 {{ revealSent ? $ts('game.waitingForPartner') : $ts('game.reveal') }}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { categoryEntries, categoryKeys, localizeCategory } from '../shared/categories'
-import { normalizeRoomId, parseClientMessage, parseServerMessage } from '../shared/game'
+import { MAX_INPUT_LENGTH, normalizeRoomId, parseClientMessage, parseServerMessage } from '../shared/game'
 
 describe('game protocol', () => {
   it('normalizes valid room ids and rejects unsafe values', () => {
@@ -9,11 +9,16 @@ describe('game protocol', () => {
     expect(normalizeRoomId('room id')).toBeNull()
   })
 
-  it('parses and bounds player input', () => {
-    expect(parseClientMessage({ type: 'playerInput', value: 'Hallo' })).toEqual({
-      type: 'playerInput',
-      value: 'Hallo',
+  it('parses and bounds submitted answers', () => {
+    const answer = 'a'.repeat(MAX_INPUT_LENGTH)
+    expect(parseClientMessage({ type: 'reveal', roundId: 'round-1', value: `${answer}b` })).toEqual({
+      type: 'reveal',
+      roundId: 'round-1',
+      value: answer,
     })
+    expect(parseClientMessage({ type: 'reveal', roundId: 'round-1' })).toBeNull()
+    expect(parseClientMessage({ type: 'reveal', value: 'Hallo' })).toBeNull()
+    expect(parseClientMessage({ type: 'playerInput', value: 'Hallo' })).toBeNull()
     expect(parseClientMessage({ type: 'streak', value: 3.9 })).toEqual({
       type: 'streak',
       value: 3,
@@ -22,8 +27,9 @@ describe('game protocol', () => {
   })
 
   it('accepts server messages with the expected shape', () => {
-    expect(parseServerMessage({ type: 'newCategory', value: 'Tiere' })).toEqual({
+    expect(parseServerMessage({ type: 'newCategory', roundId: 'round-1', value: 'Tiere' })).toEqual({
       type: 'newCategory',
+      roundId: 'round-1',
       value: 'Tiere',
     })
     expect(parseServerMessage({ type: 'streak', value: 12 })).toEqual({
@@ -33,6 +39,11 @@ describe('game protocol', () => {
     expect(parseServerMessage({ type: 'peerRevealed' })).toEqual({
       type: 'peerRevealed',
     })
+    expect(parseServerMessage({ type: 'allRevealed', value: '' })).toEqual({
+      type: 'allRevealed',
+      value: '',
+    })
+    expect(parseServerMessage({ type: 'allRevealed' })).toBeNull()
   })
 })
 

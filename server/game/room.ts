@@ -10,6 +10,7 @@ export interface RoomPlayer {
 }
 
 export interface RoomState {
+  roundId: string
   currentCategory: string
   usedCategories: string[]
   players: RoomPlayer[]
@@ -27,6 +28,7 @@ export function roomIdFromUrl(url: string): string | null {
 }
 
 export function resetRound(room: RoomState) {
+  room.roundId = crypto.randomUUID()
   room.allRevealed = false
   for (const player of room.players) {
     player.input = ''
