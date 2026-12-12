@@ -30,7 +30,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
     "@vueuse/core": "^15.1.0",
-    "@x18n/cli": "^0.1.15",
+    "@x18n/cli": "^0.2.0",
     "eslint": "^10.16.0",
     "eslint-plugin-better-tailwindcss": "^4.11.0",
     "eslint-plugin-format": "^2.0.1",
