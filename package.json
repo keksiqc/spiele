@@ -20,6 +20,9 @@
     "test:integration": "nuxt build && vitest run test/rooms.integration.test.ts",
     "prepare": "nuxt prepare && tinyhooks && skills sync -a universal -y --exclude @x18n/cli && wrangler types"
   },
+  "dependencies": {
+    "nitro": "3.0.261211-rc"
+  },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
     "@antfu/skills": "^0.1.4",
@@ -54,8 +57,5 @@
     "staged": {
       "*.{js,ts,tsx,json,css,md,yaml,vue}": "eslint --fix --no-warn-ignored"
     }
-  },
-  "dependencies": {
-    "nitro": "3.0.261211-rc"
   }
 }

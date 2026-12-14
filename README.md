@@ -1,6 +1,6 @@
 # spiele.keksi.dev
 
-A two-player association game built with Nuxt 4 and Cloudflare Durable Objects.
+A two-player association game built with Nuxt 4, Nitro 3, and Cloudflare Durable Objects.
 
 Each room code selects one `GameRoom` Durable Object. The object owns its sockets and stores game state in SQLite-backed storage. CrossWS, included with Nitro, handles WebSocket subscriptions and hibernation. Hibernation lets an idle object sleep while players stay connected.
 
@@ -57,7 +57,7 @@ pnpx wrangler login
 pnpm run deploy
 ```
 
-The configuration in `wrangler.jsonc` binds `GAME_ROOMS` to `GameRoom` and creates its SQLite-backed namespace. The Worker entry routes `/ws` to the object for the normalized room code. Nitro handles the other requests, and Cloudflare serves the static assets.
+The configuration in `wrangler.jsonc` binds `GAME_ROOMS` to the `GameRoom` export from `server/server.ts` and creates its SQLite-backed namespace. Nitro routes `/ws` to the object for the normalized room code. Cloudflare serves the static assets.
 
 To validate the deployment bundle without publishing it, run:
 

@@ -1,3 +1,4 @@
+import type { NitroConfig } from 'nitro/types'
 import tailwindcss from '@tailwindcss/vite'
 
 /** https://nuxt.com/docs/api/configuration/nuxt-config */
@@ -17,9 +18,14 @@ export default defineNuxtConfig({
 
   nitro: {
     preset: 'cloudflare_module',
-    entry: './cloudflare.ts',
     cloudflare: {
       deployConfig: false,
+    },
+    hooks: {
+      'prerender:config': (config: NitroConfig) => {
+        // The Node prerenderer cannot load the Cloudflare Durable Object export.
+        config.serverEntry = false
+      },
     },
   },
 

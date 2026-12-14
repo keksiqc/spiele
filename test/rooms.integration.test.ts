@@ -78,9 +78,17 @@ async function join(room: string) {
 
 describe('cloudflare game rooms', () => {
   it('validates upgrades and continues serving normal HTTP routes', async () => {
-    expect((await mf.dispatchFetch('https://game.test/ws')).status).toBe(400)
-    expect((await mf.dispatchFetch('https://game.test/ws?room=AB12')).status).toBe(426)
+    const missingRoom = await mf.dispatchFetch('https://game.test/ws')
+    expect(missingRoom.status).toBe(400)
+    expect(await missingRoom.text()).toBe('A valid room ID is required.')
+    const missingUpgrade = await mf.dispatchFetch('https://game.test/ws?room=AB12')
+    expect(missingUpgrade.status).toBe(426)
+    expect(await missingUpgrade.text()).toBe('A WebSocket upgrade is required.')
     expect(await (await mf.dispatchFetch('https://game.test/health')).json()).toEqual({ status: 'ok' })
+    expect(await (await mf.dispatchFetch('https://game.test/metrics')).json()).toEqual({
+      roomState: 'durable-object',
+      websocketMode: 'crossws-cloudflare',
+    })
     const page = await mf.dispatchFetch('https://game.test/assoziationsspiel')
     expect(page.status).toBe(200)
     expect(await page.text()).toContain('<html')

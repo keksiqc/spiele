@@ -42,7 +42,7 @@ export class GameRoom extends DurableObject<Env> {
     this.ws.handleDurableInit(this, ctx, env)
   }
 
-  fetch(request: Request) {
+  override fetch(request: Request) {
     if (!roomIdFromUrl(request.url))
       return new Response('A valid room ID is required.', { status: 400 })
 
@@ -52,16 +52,16 @@ export class GameRoom extends DurableObject<Env> {
     return this.ws.handleDurableUpgrade(this, request)
   }
 
-  webSocketMessage(client: WebSocket, message: string | ArrayBuffer) {
+  override webSocketMessage(client: WebSocket, message: string | ArrayBuffer) {
     return this.ws.handleDurableMessage(this, client, message)
   }
 
-  webSocketClose(client: WebSocket, code: number, reason: string, wasClean: boolean) {
+  override webSocketClose(client: WebSocket, code: number, reason: string, wasClean: boolean) {
     client.close()
     return this.ws.handleDurableClose(this, client, code, reason, wasClean)
   }
 
-  webSocketError(client: WebSocket) {
+  override webSocketError(client: WebSocket) {
     client.close(1011, 'WebSocket error')
     return this.ws.handleDurableClose(this, client, 1011, 'WebSocket error', false)
   }
