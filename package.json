@@ -54,5 +54,8 @@
     "staged": {
       "*.{js,ts,tsx,json,css,md,yaml,vue}": "eslint --fix --no-warn-ignored"
     }
+  },
+  "dependencies": {
+    "nitro": "3.0.261211-rc"
   }
 }
