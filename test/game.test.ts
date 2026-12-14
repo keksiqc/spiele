@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { categoryEntries, categoryKeys, localizeCategory } from '../shared/categories'
-import { MAX_INPUT_LENGTH, normalizeRoomId, parseClientMessage, parseServerMessage } from '../shared/game'
+import { createRoomId, MAX_INPUT_LENGTH, normalizeRoomId, parseClientMessage, parseServerMessage } from '../shared/game'
 
 describe('game protocol', () => {
   it('normalizes valid room ids and rejects unsafe values', () => {
     expect(normalizeRoomId(' ab12 ')).toBe('AB12')
     expect(normalizeRoomId('abc')).toBeNull()
     expect(normalizeRoomId('room id')).toBeNull()
+    const generated = createRoomId()
+    expect(generated).toMatch(/^[A-HJ-NP-Z2-9]{6}$/)
+    expect(normalizeRoomId(generated)).toBe(generated)
   })
 
   it('parses and bounds submitted answers', () => {
@@ -24,6 +27,15 @@ describe('game protocol', () => {
       value: 3,
     })
     expect(parseClientMessage({ type: 'unknown' })).toBeNull()
+    expect(parseClientMessage({ type: 'constructor' })).toBeNull()
+  })
+
+  it('requires a round ID and a valid result to resolve a round', () => {
+    const command = { type: 'resolveRound', roundId: 'round-1', result: 'wrong' }
+    expect(parseClientMessage(command)).toEqual(command)
+    expect(parseClientMessage({ ...command, roundId: undefined })).toBeNull()
+    expect(parseClientMessage({ ...command, result: 'skip' })).toBeNull()
+    expect(parseClientMessage({ type: 'newCategory', roundId: 'round-1' })).toEqual({ type: 'newCategory', roundId: 'round-1' })
   })
 
   it('accepts server messages with the expected shape', () => {
@@ -44,6 +56,9 @@ describe('game protocol', () => {
       value: '',
     })
     expect(parseServerMessage({ type: 'allRevealed' })).toBeNull()
+    expect(parseServerMessage({ type: 'streak', value: 2, initial: true })).toEqual({ type: 'streak', value: 2, initial: true })
+    expect(parseServerMessage({ type: 'error', value: 'roomFull' })).toEqual({ type: 'error', value: 'roomFull' })
+    expect(parseServerMessage({ type: 'error', value: 'invalidCode' })).toBeNull()
   })
 })
 

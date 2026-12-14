@@ -1,24 +1,15 @@
-import type { ServerMessage } from '../../shared/game'
-import type { RoomState } from './room'
+import type { Message, Peer } from 'crossws'
+import type { RoomErrorCode, ServerMessage } from '../../shared/game'
+import type { RoomState, RoomUpdate } from './room'
 import { DurableObject } from 'cloudflare:workers'
 import crossws from 'crossws/adapters/cloudflare'
-import { parseClientMessage } from '../../shared/game'
-import { nextCategory } from './categories'
-import { MAX_MESSAGE_BYTES, MAX_PLAYERS, resetRound, roomIdFromUrl } from './room'
-
-type Hooks = NonNullable<NonNullable<Parameters<typeof crossws>[0]>['hooks']>
-type Peer = Parameters<NonNullable<Hooks['open']>>[0]
-type Message = Parameters<NonNullable<Hooks['message']>>[1]
+import { MAX_MESSAGE_BYTES, parseClientMessage } from '../../shared/game'
+import { applyRoomCommand, joinRoom, leaveRoom } from './room'
 
 const TOPIC = 'game'
 const STORAGE_KEY = 'room'
 
-function broadcast(peer: Peer, message: ServerMessage) {
-  peer.send(message)
-  peer.publish(TOPIC, message)
-}
-
-function sendError(peer: Peer, value: string) {
+function sendError(peer: Peer, value: RoomErrorCode) {
   peer.send({ type: 'error', value } satisfies ServerMessage)
 }
 
@@ -43,12 +34,6 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   override fetch(request: Request) {
-    if (!roomIdFromUrl(request.url))
-      return new Response('A valid room ID is required.', { status: 400 })
-
-    if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket')
-      return new Response('A WebSocket upgrade is required.', { status: 426 })
-
     return this.ws.handleDurableUpgrade(this, request)
   }
 
@@ -70,52 +55,38 @@ export class GameRoom extends DurableObject<Env> {
     return this.ctx.storage.kv.get<RoomState>(STORAGE_KEY)
   }
 
-  private saveRoom(room: RoomState) {
-    // Synchronous storage keeps read/modify/write within one event turn.
-    this.ctx.storage.kv.put(STORAGE_KEY, room)
+  private apply(peer: Peer, update: RoomUpdate) {
+    // Keep the read, write, and notifications in one event turn.
+    const { room, deliveries } = update
+    if (room)
+      this.ctx.storage.kv.put(STORAGE_KEY, room)
+    else
+      this.ctx.storage.kv.delete(STORAGE_KEY)
+
+    for (const { to, message } of deliveries) {
+      if (to !== 'others')
+        peer.send(message)
+      if (to !== 'sender')
+        peer.publish(TOPIC, message)
+    }
   }
 
   private open(peer: Peer) {
-    let room = this.readRoom()
-    if (room) {
-      const connectedIds = new Set([...peer.peers]
-        .filter(peer => peer.websocket.readyState === WebSocket.OPEN)
-        .map(peer => peer.id))
-      room.players = room.players.filter(player => connectedIds.has(player.id))
-    }
-
-    if (!room || room.players.length === 0) {
-      const next = nextCategory([])
-      room = {
-        roundId: '',
-        currentCategory: next.category,
-        usedCategories: next.usedCategories,
-        players: [],
-        allRevealed: false,
-        streak: 0,
-      }
-    }
-
-    if (room.players.length >= MAX_PLAYERS) {
+    const connectedIds = new Set([...peer.peers]
+      .filter(peer => peer.websocket.readyState === WebSocket.OPEN)
+      .map(peer => peer.id))
+    const update = joinRoom(this.readRoom(), peer.id, connectedIds)
+    if (!update) {
       sendError(peer, 'roomFull')
       peer.close(1008, 'Room is full')
       return
     }
 
-    room.players.push({ id: peer.id, input: '', revealed: false })
-    resetRound(room)
-    this.saveRoom(room)
     peer.subscribe(TOPIC)
-    broadcast(peer, { type: 'newCategory', roundId: room.roundId, value: room.currentCategory })
-    peer.send({ type: 'streak', value: room.streak } satisfies ServerMessage)
+    this.apply(peer, update)
   }
 
   private message(peer: Peer, message: Message) {
-    const room = this.readRoom()
-    const player = room?.players.find(player => player.id === peer.id)
-    if (!room || !player)
-      return
-
     if (message.uint8Array().byteLength > MAX_MESSAGE_BYTES) {
       sendError(peer, 'messageTooLarge')
       return
@@ -136,60 +107,16 @@ export class GameRoom extends DurableObject<Env> {
       return
     }
 
-    switch (command.type) {
-      case 'newCategory': {
-        const next = nextCategory(room.usedCategories)
-        room.currentCategory = next.category
-        room.usedCategories = next.usedCategories
-        resetRound(room)
-        this.saveRoom(room)
-        broadcast(peer, { type: 'newCategory', roundId: room.roundId, value: room.currentCategory })
-        return
-      }
-      case 'reveal': {
-        if (command.roundId !== room.roundId || player.revealed || room.allRevealed)
-          return
-
-        const partner = room.players.find(other => other.id !== player.id)
-        const allRevealed = partner?.revealed === true
-        player.input = command.value
-        player.revealed = true
-        room.allRevealed = allRevealed
-        this.saveRoom(room)
-        if (allRevealed) {
-          peer.send({ type: 'allRevealed', value: partner.input } satisfies ServerMessage)
-          peer.publish(TOPIC, { type: 'allRevealed', value: player.input } satisfies ServerMessage)
-        }
-        else {
-          peer.publish(TOPIC, { type: 'peerRevealed' } satisfies ServerMessage)
-        }
-        return
-      }
-      case 'streak':
-        room.streak = Math.min(5, Math.max(0, command.value))
-        this.saveRoom(room)
-        peer.publish(TOPIC, { type: 'streak', value: room.streak } satisfies ServerMessage)
-        return
-      case 'resetStreak':
-        room.streak = 0
-        this.saveRoom(room)
-        peer.publish(TOPIC, command satisfies ServerMessage)
-    }
+    const room = this.readRoom()
+    const update = room && applyRoomCommand(room, peer.id, command)
+    if (update)
+      this.apply(peer, update)
   }
 
   private leave(peer: Peer) {
     const room = this.readRoom()
-    if (!room?.players.some(player => player.id === peer.id))
-      return
-
-    room.players = room.players.filter(player => player.id !== peer.id)
-    if (room.players.length === 0) {
-      this.ctx.storage.kv.delete(STORAGE_KEY)
-    }
-    else {
-      resetRound(room)
-      this.saveRoom(room)
-      peer.publish(TOPIC, { type: 'newCategory', roundId: room.roundId, value: room.currentCategory } satisfies ServerMessage)
-    }
+    const update = room && leaveRoom(room, peer.id)
+    if (update)
+      this.apply(peer, update)
   }
 }

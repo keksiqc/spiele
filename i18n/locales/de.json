@@ -42,7 +42,7 @@
     },
     "prompt": "Nennt etwas aus der Kategorie",
     "loadingCategory": "Kategorie wird geladen …",
-    "streak": "Serie: {count} von 5",
+    "streak": "Serie: {count} von {max}",
     "you": "Du",
     "partner": "Mitspieler",
     "answerPlaceholder": "Deine Antwort",

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { Miniflare } from 'miniflare'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { MAX_MESSAGE_BYTES } from '../server/game/room'
+import { MAX_MESSAGE_BYTES, parseServerMessage, roomSocketPath } from '../shared/game'
 
 /** Miniflare is supplied by Wrangler; these tests run the actual Nuxt build. */
 const modulesRoot = resolve('.output/server')
@@ -47,14 +47,17 @@ afterAll(async () => {
 })
 
 async function connect(room: string) {
-  const response = await mf.dispatchFetch(`https://game.test/ws?room=${room}`, {
+  const response = await mf.dispatchFetch(`https://game.test${roomSocketPath(room)}`, {
     headers: { Upgrade: 'websocket' },
   })
   expect(response.status).toBe(101)
   const socket = response.webSocket!
   const messages: ServerMessage[] = []
   socket.addEventListener('message', (event) => {
-    messages.push(JSON.parse(String(event.data)) as ServerMessage)
+    const message = parseServerMessage(JSON.parse(String(event.data)))
+    if (!message)
+      throw new Error(`Unexpected room message: ${event.data}`)
+    messages.push(message)
   })
   socket.accept()
 
@@ -81,6 +84,7 @@ describe('cloudflare game rooms', () => {
     const missingRoom = await mf.dispatchFetch('https://game.test/ws')
     expect(missingRoom.status).toBe(400)
     expect(await missingRoom.text()).toBe('A valid room ID is required.')
+    expect((await mf.dispatchFetch('https://game.test/ws?room=bad')).status).toBe(400)
     const missingUpgrade = await mf.dispatchFetch('https://game.test/ws?room=AB12')
     expect(missingUpgrade.status).toBe(426)
     expect(await missingUpgrade.text()).toBe('A WebSocket upgrade is required.')
@@ -166,12 +170,53 @@ describe('cloudflare game rooms', () => {
     bob.send({ type: 'reveal', roundId, value: 'dog' })
     expect(await alice.next('allRevealed')).toEqual({ type: 'allRevealed', value: 'dog' })
     expect(await bob.next('allRevealed')).toEqual({ type: 'allRevealed', value: 'cat' })
-    bob.send({ type: 'newCategory' })
+    bob.send({ type: 'resolveRound', roundId, result: 'correct' })
+    expect(await bob.next('streak')).toEqual({ type: 'streak', value: 1 })
+    expect(await alice.next('streak')).toEqual({ type: 'streak', value: 1 })
     const category = await alice.next('newCategory')
     expect(category).toEqual(await bob.next('newCategory'))
     expect(category.value).not.toBe(alice.category.value)
     const rejected = await connect('SLEEP')
     expect(await rejected.next('error')).toEqual({ type: 'error', value: 'roomFull' })
+    alice.socket.close()
+    bob.socket.close()
+  })
+
+  it('scores a revealed round once and ignores stale scores and skips', async () => {
+    const alice = await join('SCORE')
+    const bob = await join('SCORE')
+    const { roundId } = await alice.next('newCategory')
+
+    alice.send({ type: 'resolveRound', roundId, result: 'correct' })
+    alice.send({ type: 'reveal', roundId, value: 'cat' })
+    await bob.next('peerRevealed')
+    expect(bob.messages).toEqual([])
+    bob.send({ type: 'reveal', roundId, value: 'cat' })
+    await alice.next('allRevealed')
+    await bob.next('allRevealed')
+
+    alice.send({ type: 'resolveRound', roundId, result: 'correct' })
+    bob.send({ type: 'resolveRound', roundId, result: 'correct' })
+    expect(await alice.next('streak')).toEqual({ type: 'streak', value: 1 })
+    expect(await bob.next('streak')).toEqual({ type: 'streak', value: 1 })
+    const nextRound = await alice.next('newCategory')
+    expect(await bob.next('newCategory')).toEqual(nextRound)
+    expect(nextRound.roundId).not.toBe(roundId)
+
+    bob.send({ type: 'resolveRound', roundId, result: 'wrong' })
+    bob.send({ type: 'newCategory', roundId })
+    bob.send({ type: 'reveal', roundId: nextRound.roundId, value: 'cat' })
+    await alice.next('peerRevealed')
+    alice.send({ type: 'reveal', roundId: nextRound.roundId, value: 'dog' })
+    await alice.next('allRevealed')
+    await bob.next('allRevealed')
+    expect(alice.messages).toEqual([])
+    expect(bob.messages).toEqual([])
+
+    alice.send({ type: 'resolveRound', roundId: nextRound.roundId, result: 'wrong' })
+    await alice.next('resetStreak')
+    await bob.next('resetStreak')
+    expect(await alice.next('newCategory')).toEqual(await bob.next('newCategory'))
     alice.socket.close()
     bob.socket.close()
   })
@@ -196,7 +241,7 @@ describe('cloudflare game rooms', () => {
     })
 
     const fresh = await join('LEAVE')
-    expect(fresh.streak).toEqual({ type: 'streak', value: 0 })
+    expect(fresh.streak).toEqual({ type: 'streak', value: 0, initial: true })
     fresh.socket.close()
   })
 

@@ -1,7 +1,5 @@
 import { categoryKeys } from '../../shared/categories'
 
-export const categories = categoryKeys
-
 function randomIndex(length: number): number {
   if (length <= 1)
     return 0
@@ -20,12 +18,12 @@ function randomIndex(length: number): number {
 }
 
 export function nextCategory(usedCategories: readonly string[]): { category: string, usedCategories: string[] } {
-  const used = new Set(usedCategories.filter(category => categories.includes(category)))
-  const available = categories.filter(category => !used.has(category))
+  const used = new Set(usedCategories.filter(category => categoryKeys.includes(category)))
+  const available = categoryKeys.filter(category => !used.has(category))
   const pool = available.length > 0
     ? available
-    : [...categories]
-  const category = pool[randomIndex(pool.length)] ?? categories[0] ?? 'Tiere'
+    : categoryKeys
+  const category = pool[randomIndex(pool.length)] ?? categoryKeys[0] ?? 'Tiere'
 
   return {
     category,

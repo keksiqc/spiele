@@ -1,13 +1,18 @@
-import type { ClientMessage, ServerMessage } from '#shared/game'
+import type { ClientMessage, RoomErrorCode, RoundResult, ServerMessage } from '#shared/game'
 import { useWebSocket } from '@vueuse/core'
-import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
-import { MAX_INPUT_LENGTH, normalizeRoomId, parseServerMessage } from '#shared/game'
+import { computed, onBeforeUnmount, readonly, shallowRef } from 'vue'
+import { limitAnswer, normalizeRoomId, parseServerMessage, roomSocketPath } from '#shared/game'
+
+type RoomErrorKey
+  = | 'errors.unreadableResponse'
+    | 'errors.invalidResponse'
+    | 'errors.connectionFailed'
+    | `errors.server.${RoomErrorCode}`
 
 export interface GameRoomCallbacks {
   onConnected?: () => void
   onDisconnected?: () => void
-  /** Receives a translation key (client-side errors) or a server error key. */
-  onError?: (key: string) => void
+  onError?: (key: RoomErrorKey) => void
   onMessage?: (message: ServerMessage) => void
 }
 
@@ -20,27 +25,27 @@ function decodeMessage(data: unknown): string | null {
 }
 
 export function useGameRoom(callbacks: GameRoomCallbacks = {}) {
-  const roomId = ref('')
-  const joined = ref(false)
-  const currentCategory = ref('')
-  const myInput = ref('')
-  const partnerInput = ref('')
-  const partnerRevealed = ref(false)
-  const revealed = ref(false)
-  const revealSent = ref(false)
-  const streak = ref(0)
+  const roomId = shallowRef('')
+  const round = shallowRef<Extract<ServerMessage, { type: 'newCategory' }>>()
+  const myInput = shallowRef('')
+  const partnerInput = shallowRef('')
+  const partnerRevealed = shallowRef(false)
+  const revealed = shallowRef(false)
+  const revealSent = shallowRef(false)
+  const streak = shallowRef(0)
   const socketUrl = shallowRef<string | undefined>()
-  const intentionallyClosed = new WeakSet<WebSocket>()
-  let roundId = ''
 
-  function resetRound() {
-    roundId = ''
-    currentCategory.value = ''
+  function resetAnswers() {
     myInput.value = ''
     partnerInput.value = ''
     partnerRevealed.value = false
     revealed.value = false
     revealSent.value = false
+  }
+
+  function clearRoom() {
+    round.value = undefined
+    resetAnswers()
     streak.value = 0
   }
 
@@ -53,7 +58,7 @@ export function useGameRoom(callbacks: GameRoomCallbacks = {}) {
 
     let rawMessage: unknown
     try {
-      rawMessage = JSON.parse(text) as unknown
+      rawMessage = JSON.parse(text)
     }
     catch {
       callbacks.onError?.('errors.invalidResponse')
@@ -78,21 +83,22 @@ export function useGameRoom(callbacks: GameRoomCallbacks = {}) {
       case 'resetStreak':
         streak.value = 0
         break
-      case 'newCategory':
-        roundId = message.roundId
-        currentCategory.value = message.value
-        myInput.value = ''
-        partnerInput.value = ''
-        partnerRevealed.value = false
-        revealed.value = false
-        revealSent.value = false
+      case 'newCategory': {
+        const firstRound = !round.value
+        round.value = message
+        resetAnswers()
+        if (firstRound)
+          callbacks.onConnected?.()
         break
+      }
       case 'allRevealed':
         partnerInput.value = message.value
         partnerRevealed.value = false
         revealed.value = true
         break
       case 'error':
+        if (message.value === 'roomFull')
+          leave()
         callbacks.onError?.(`errors.server.${message.value}`)
         break
     }
@@ -111,106 +117,103 @@ export function useGameRoom(callbacks: GameRoomCallbacks = {}) {
     autoConnect: false,
     autoClose: false,
     autoReconnect: false,
-    onConnected: (currentSocket) => {
-      if (socket.value === currentSocket)
-        callbacks.onConnected?.()
-    },
-    onMessage: (currentSocket, event) => {
-      if (socket.value === currentSocket)
-        handleMessage(event.data)
-    },
+    onMessage: (_currentSocket, event) => handleMessage(event.data),
     onError: (currentSocket) => {
       if (socket.value === currentSocket)
         callbacks.onError?.('errors.connectionFailed')
     },
     onDisconnected: (disconnectedSocket) => {
-      if (intentionallyClosed.delete(disconnectedSocket))
-        return
-      if (socket.value !== disconnectedSocket)
-        return
-      callbacks.onDisconnected?.()
+      if (socket.value === disconnectedSocket && round.value)
+        callbacks.onDisconnected?.()
     },
   })
 
-  const connected = computed(() => socketStatus.value === 'OPEN')
-  const connecting = computed(() => socketStatus.value === 'CONNECTING')
+  const joined = computed(() => !!roomId.value)
+  const connected = computed(() => socketStatus.value === 'OPEN' && !!round.value)
+  const connecting = computed(() => socketStatus.value === 'CONNECTING' || (socketStatus.value === 'OPEN' && !round.value))
+  const currentCategory = computed(() => round.value?.value ?? '')
+  const inputLocked = computed(() => revealSent.value || revealed.value)
+  const canReveal = computed(() => connected.value && !inputLocked.value)
+  const canResolve = computed(() => connected.value && revealed.value)
 
   function closeSocket() {
-    const currentSocket = socket.value
-    if (currentSocket && (socketStatus.value === 'CONNECTING' || socketStatus.value === 'OPEN')) {
-      intentionallyClosed.add(currentSocket)
-      closeSocketConnection(1000, 'Client disconnected')
-    }
+    closeSocketConnection(1000, 'Client disconnected')
     socketUrl.value = undefined
   }
 
   function send(message: ClientMessage): boolean {
-    if (!connected.value)
-      return false
-
     return sendRaw(JSON.stringify(message), false)
   }
 
-  function join(rawRoomId: unknown): boolean {
+  function join(rawRoomId: unknown): string | null {
     if (!import.meta.client)
-      return false
+      return null
 
     const normalizedRoomId = normalizeRoomId(rawRoomId)
-    if (!normalizedRoomId) {
-      callbacks.onError?.('game.toast.invalidCode')
-      return false
-    }
+    if (!normalizedRoomId)
+      return null
 
     closeSocket()
-    resetRound()
+    clearRoom()
     roomId.value = normalizedRoomId
-    joined.value = true
 
-    const protocol = window.location.protocol === 'https:'
+    const url = new URL(roomSocketPath(normalizedRoomId), window.location.href)
+    url.protocol = url.protocol === 'https:'
       ? 'wss:'
       : 'ws:'
-    socketUrl.value = `${protocol}//${window.location.host}/ws?room=${encodeURIComponent(normalizedRoomId)}`
+    socketUrl.value = url.href
     openSocket()
 
-    return true
+    return normalizedRoomId
   }
 
   function leave() {
     closeSocket()
-    joined.value = false
     roomId.value = ''
-    resetRound()
+    clearRoom()
   }
 
   function updateInput(value: string) {
-    myInput.value = value.slice(0, MAX_INPUT_LENGTH)
+    myInput.value = limitAnswer(value)
   }
 
   function reveal() {
-    if (!roundId || revealSent.value || revealed.value)
+    if (!round.value || !canReveal.value)
       return
-    if (send({ type: 'reveal', roundId, value: myInput.value }))
+    if (send({ type: 'reveal', roundId: round.value.roundId, value: myInput.value }))
       revealSent.value = true
+  }
+
+  function resolveRound(result: RoundResult): boolean {
+    return !!round.value && canResolve.value && send({ type: 'resolveRound', roundId: round.value.roundId, result })
+  }
+
+  function nextCategory(): boolean {
+    return !!round.value && send({ type: 'newCategory', roundId: round.value.roundId })
   }
 
   onBeforeUnmount(closeSocket)
 
   return {
-    roomId,
+    roomId: readonly(roomId),
     joined,
     connecting,
     connected,
     currentCategory,
-    myInput,
-    partnerInput,
-    partnerRevealed,
-    revealed,
-    revealSent,
-    streak,
+    myInput: readonly(myInput),
+    partnerInput: readonly(partnerInput),
+    partnerRevealed: readonly(partnerRevealed),
+    revealed: readonly(revealed),
+    revealSent: readonly(revealSent),
+    streak: readonly(streak),
+    inputLocked,
+    canReveal,
+    canResolve,
     join,
     leave,
-    send,
     updateInput,
     reveal,
+    resolveRound,
+    nextCategory,
   }
 }

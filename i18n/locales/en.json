@@ -42,7 +42,7 @@
     },
     "prompt": "Name something from the category",
     "loadingCategory": "Loading category …",
-    "streak": "Streak: {count} of 5",
+    "streak": "Streak: {count} of {max}",
     "you": "You",
     "partner": "Partner",
     "answerPlaceholder": "Your answer",

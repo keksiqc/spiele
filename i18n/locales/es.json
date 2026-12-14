@@ -42,7 +42,7 @@
     },
     "prompt": "Nombra algo de la categoría",
     "loadingCategory": "Cargando categoría …",
-    "streak": "Racha: {count} de 5",
+    "streak": "Racha: {count} de {max}",
     "you": "Tú",
     "partner": "Pareja",
     "answerPlaceholder": "Tu respuesta",

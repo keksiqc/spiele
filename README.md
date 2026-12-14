@@ -6,9 +6,21 @@ Each room code selects one `GameRoom` Durable Object. The object owns its socket
 
 Category history, membership, reveal status, and streak survive hibernation. Both players must reveal before the answers become visible. Joining or leaving resets the current round with the same category. The room clears its state when the last player leaves.
 
+## Room WebSocket API
+
+Connect to `/ws?room=AB12` and send JSON messages. [shared/game.ts](shared/game.ts) defines the message types, runtime validation, and limits. The server sends `newCategory` with the current `roundId` and `streak` with `initial: true` when a player joins.
+
+- Send `reveal` with `roundId` and `value`. The server sends `peerRevealed` to the partner after the first answer. After the second answer, it sends each player the partner's answer in `allRevealed`.
+- Send `resolveRound` with `roundId` and a `result` of `correct` or `wrong` after both players reveal. The server sends `streak` or `resetStreak`, then sends `newCategory` to both players.
+- Send `newCategory` with `roundId` to skip the current round and keep the streak.
+
+The server ignores commands for earlier rounds and scores each round at most once through `resolveRound`. Older clients can still send `streak`, `resetStreak`, and `newCategory` without a round ID.
+
+Edit [server/game/room.ts](server/game/room.ts) to change room rules. The Durable Object stores each change before it sends the resulting messages.
+
 ## Development
 
-Install dependencies with Bun:
+Install dependencies with pnpm.
 
 ```bash
 pnpm i

@@ -1,43 +1,46 @@
 <script setup lang="ts">
+import type { RoundResult } from '#shared/game'
 import { useClipboard } from '@vueuse/core'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import { localizeCategory } from '#shared/categories'
-import { MAX_ROOM_ID_LENGTH, normalizeRoomId } from '#shared/game'
+import { createRoomId, MAX_ROOM_ID_LENGTH, MAX_STREAK, ROOM_QUERY_PARAM } from '#shared/game'
 import { useGameRoom } from '~/composables/useGameRoom'
 
 const route = useRoute()
 const router = useRouter()
-const roomInput = ref('')
+const roomInput = shallowRef('')
 const { locale } = useI18nLocale()
-const { $ts, $has: has } = useI18n()
+const { $ts } = useI18n()
 
 const {
+  canResolve,
+  canReveal,
   connected,
   connecting,
   currentCategory,
+  inputLocked,
+  join,
   joined,
   leave,
   myInput,
+  nextCategory: requestCategory,
   partnerInput,
   partnerRevealed,
   reveal,
   revealSent,
   revealed,
+  resolveRound,
   roomId,
-  send,
   streak,
   updateInput,
-  join,
 } = useGameRoom({
   onConnected: () => notify($ts('game.toast.connected'), 'success'),
   onDisconnected: () => notify($ts('game.toast.disconnected'), 'error'),
-  onError: key => notify(has(key)
-    ? $ts(key)
-    : key, 'error'),
+  onError: key => notify($ts(key), 'error'),
   onMessage: (message) => {
-    if (message.type === 'streak')
+    if (message.type === 'streak' && !message.initial)
       notify($ts('game.toast.correct'), 'success')
     if (message.type === 'resetStreak')
       notify($ts('game.toast.wrong'), 'error')
@@ -46,9 +49,6 @@ const {
   },
 })
 
-const inputLocked = computed(() => revealSent.value || revealed.value)
-const canReveal = computed(() => connected.value && !!currentCategory.value && !inputLocked.value)
-const canResolve = computed(() => connected.value && revealed.value)
 const revealStatus = computed(() => {
   if (revealed.value)
     return $ts('game.status.revealed')
@@ -74,47 +74,25 @@ function notify(message: string, tone: ToastTone = 'info') {
   toast[tone](message)
 }
 
-function createRoomId(): string {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  const result: string[] = []
-  const values = new Uint32Array(6)
-  const limit = Math.floor(0x1_0000_0000 / alphabet.length) * alphabet.length
-
-  while (result.length < 6) {
-    crypto.getRandomValues(values)
-    for (const value of values) {
-      if (value >= limit || result.length >= 6)
-        continue
-      result.push(alphabet[value % alphabet.length] ?? 'A')
-    }
-  }
-
-  return result.join('')
-}
-
 function normalizeRoomInput() {
   roomInput.value = roomInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, MAX_ROOM_ID_LENGTH)
 }
 
 function joinRoom(value: unknown = roomInput.value) {
-  const normalized = normalizeRoomId(value)
+  const normalized = join(value)
   if (!normalized) {
     notify($ts('game.toast.invalidCode'), 'warning')
     return
   }
 
   roomInput.value = normalized
-  if (join(normalized)) {
-    void router.replace({
-      query: { room: normalized },
-    })
-  }
+  void router.replace({
+    query: { [ROOM_QUERY_PARAM]: normalized },
+  })
 }
 
 function createRoom() {
-  const newRoomId = createRoomId()
-  roomInput.value = newRoomId
-  joinRoom(newRoomId)
+  joinRoom(createRoomId())
 }
 
 function leaveRoom() {
@@ -128,31 +106,13 @@ function handleInput(event: Event) {
     updateInput(event.target.value)
 }
 
-function handleCorrect() {
-  if (!canResolve.value)
-    return
-  const nextStreak = Math.min(streak.value + 1, 5)
-  if (!send({ type: 'streak', value: nextStreak }))
-    return
-
-  streak.value = nextStreak
-  notify($ts('game.toast.correct'), 'success')
-  nextCategory()
-}
-
-function handleWrong() {
-  if (!canResolve.value)
-    return
-  if (!send({ type: 'resetStreak' }))
-    return
-
-  streak.value = 0
-  notify($ts('game.toast.wrong'), 'error')
-  nextCategory()
+function resolve(result: RoundResult) {
+  if (!resolveRound(result))
+    notify($ts('game.toast.notReady'), 'warning')
 }
 
 function nextCategory() {
-  if (!send({ type: 'newCategory' }))
+  if (!requestCategory())
     notify($ts('game.toast.notReady'), 'warning')
 }
 
@@ -175,11 +135,11 @@ async function copyRoomId() {
 }
 
 onMounted(() => {
-  const queryRoom = route.query.room
+  const queryRoom = route.query[ROOM_QUERY_PARAM]
   if (typeof queryRoom !== 'string')
     return
 
-  const normalized = normalizeRoomId(queryRoom)
+  const normalized = join(queryRoom)
   if (!normalized) {
     notify($ts('game.toast.invalidUrlCode'), 'warning')
     void router.replace({ query: {} })
@@ -187,7 +147,6 @@ onMounted(() => {
   }
 
   roomInput.value = normalized
-  join(normalized)
 })
 
 useHead({
@@ -339,10 +298,10 @@ useHead({
           <div
             class="mt-7 inline-flex items-center justify-center gap-1.5"
             role="img"
-            :aria-label="$ts('game.streak', { count: streak })"
+            :aria-label="$ts('game.streak', { count: streak, max: MAX_STREAK })"
           >
             <span
-              v-for="step in 5"
+              v-for="step in MAX_STREAK"
               :key="step"
               class="streak-tick"
               :class="{ 'streak-tick-on': step <= streak }"
@@ -416,7 +375,7 @@ useHead({
                   type="button" :disabled="!canResolve" class="
                     btn btn-yes
                     sm:min-w-40
-                  " @click="handleCorrect"
+                  " @click="resolve('correct')"
                 >
                   <Icon name="lucide:check" aria-hidden="true" class="size-4" />
                   {{ $ts('game.correct') }}
@@ -425,7 +384,7 @@ useHead({
                   type="button" :disabled="!canResolve" class="
                     btn btn-no
                     sm:min-w-40
-                  " @click="handleWrong"
+                  " @click="resolve('wrong')"
                 >
                   <Icon name="lucide:x" aria-hidden="true" class="size-4" />
                   {{ $ts('game.wrong') }}

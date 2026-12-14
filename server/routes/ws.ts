@@ -1,9 +1,9 @@
 import { env } from 'cloudflare:workers'
 import { defineHandler } from 'nitro'
-import { roomIdFromUrl } from '../game/room'
+import { normalizeRoomId, ROOM_QUERY_PARAM } from '../../shared/game'
 
-export default defineHandler(({ req }) => {
-  const roomId = roomIdFromUrl(req.url)
+export default defineHandler(({ req, url }) => {
+  const roomId = normalizeRoomId(url.searchParams.get(ROOM_QUERY_PARAM))
   if (!roomId)
     return new Response('A valid room ID is required.', { status: 400 })
 
