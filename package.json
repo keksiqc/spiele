@@ -41,6 +41,7 @@
     "nuxt-i18n-micro": "^4.1.5",
     "skills": "^1.11.0",
     "tailwindcss": "^4.3.5",
+    "tinyhooks": "^0.10.1",
     "typescript": "6.0.3",
     "vitest": "^5.1.2",
     "vue-sonner": "^2.1.0",
