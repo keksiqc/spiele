@@ -310,27 +310,6 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "via": "@antfu/skills"
-    },
-    "x18n": {
-      "computedHash": "b7057898a00086d710a5faee68390265b2eef41e98d72d07a82aaaac79bbaebc",
-      "skillPath": "skills/x18n/SKILL.md",
-      "source": "@x18n/cli",
-      "sourceType": "node_modules",
-      "version": "0.2.0"
-    },
-    "x18n-check": {
-      "computedHash": "6997bfde11250e4e2523b4e219cdc1bde1cefd34affc091f28ec91b97db887b9",
-      "skillPath": "skills/x18n-check/SKILL.md",
-      "source": "@x18n/cli",
-      "sourceType": "node_modules",
-      "version": "0.2.0"
-    },
-    "x18n-setup": {
-      "computedHash": "ae01274a39a28e5857de944102c816f13e510752d2780b9d0c4409fad441f368",
-      "skillPath": "skills/x18n-setup/SKILL.md",
-      "source": "@x18n/cli",
-      "sourceType": "node_modules",
-      "version": "0.2.0"
     }
   },
   "version": 2
