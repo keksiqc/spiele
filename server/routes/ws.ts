@@ -10,5 +10,6 @@ export default defineHandler(({ req, url }) => {
   if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket')
     return new Response('A WebSocket upgrade is required.', { status: 426 })
 
-  return env.GAME_ROOMS.getByName(roomId).fetch(req)
+  // Nitro's Cloudflare adapter passes the original Workers Request through to the handler.
+  return env.GAME_ROOMS.getByName(roomId).fetch(req as Request)
 })
