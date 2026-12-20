@@ -1,43 +1,39 @@
 import type { ClientMessage, ServerMessage } from '../shared/game'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { readBuildOutput } from '@cloudflare/build-output-utils'
 import { Miniflare } from 'miniflare'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { MAX_MESSAGE_BYTES, parseServerMessage, roomSocketPath } from '../shared/game'
 
-/** Miniflare is supplied by Wrangler; these tests run the actual Nuxt build. */
-const modulesRoot = resolve('.output/server')
+// Exercise the same Worker bundle and static assets that the cf CLI uploads.
+const { workers: { default: worker } } = await readBuildOutput(process.cwd())
+const { config, bundleDir, assetsDir } = worker
+if (!bundleDir || !assetsDir || !config.manifest)
+  throw new Error('The Cloudflare build must contain the Worker and its assets.')
+
 const mf = new Miniflare({
   workers: [
     {
       config: {
-        name: 'spiele',
-        compatibilityDate: '2026-09-07',
-        compatibilityFlags: ['nodejs_compat'],
-        assets: {
-          directory: resolve('.output/public'),
-          hasUserWorker: true,
-        },
+        name: config.name,
+        compatibilityDate: config.compatibilityDate,
+        compatibilityFlags: config.compatibilityFlags,
+        assets: { directory: assetsDir, hasUserWorker: true },
         manifest: {
-          mainModule: 'index.mjs',
-          modulesRoot,
-          modules: Object.fromEntries(readdirSync(modulesRoot, { recursive: true })
-            .filter((file): file is string => typeof file === 'string' && file.endsWith('.mjs'))
-            .map(file => [
+          mainModule: config.manifest.mainModule,
+          modulesRoot: bundleDir,
+          modules: Object.fromEntries(Object.entries(config.manifest.modules)
+            .map(([file, module]) => [
               file,
               {
-                type: 'esm',
-                contents: readFileSync(resolve(modulesRoot, file), 'utf8'),
+                type: module.type,
+                contents: readFileSync(resolve(bundleDir, file)),
               },
             ])),
         },
-        exports: {
-          GameRoom: { type: 'durable-object', storage: 'sqlite' },
-        },
-        env: {
-          ASSETS: { type: 'assets' },
-          GAME_ROOMS: { type: 'durable-object', worker: 'spiele', exportName: 'GameRoom' },
-        },
+        exports: config.exports,
+        env: config.env,
       },
     },
   ],

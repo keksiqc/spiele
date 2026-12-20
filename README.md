@@ -20,62 +20,35 @@ Edit [server/game/room.ts](server/game/room.ts) to change room rules. The Durabl
 
 ## Development
 
-Install dependencies with pnpm.
-
 ```bash
-pnpm i
-```
-
-Start the game in the local Cloudflare runtime:
-
-```bash
+pnpm install
 pnpm run dev
 ```
 
-This command builds Nuxt and starts Wrangler, usually at `http://localhost:8787`. It uses local Durable Objects and storage. It does not connect to production rooms.
-
-This workflow serves a production build without hot reload. After editing the source, rebuild Nuxt in another terminal:
-
-```bash
-pnpm run build
-```
-
-Wrangler reloads the changed build. To preview an existing build, run `pnpm run preview`.
+This compiles Nuxt and starts a local Cloudflare preview with Vite, usually at `http://localhost:4173`. Local rooms use local Durable Object storage, not production storage. Rebuild and restart after changing source, or run `pnpm run preview` to serve an existing build.
 
 ## Verification
-
-Run the source checks and unit tests:
 
 ```bash
 pnpm run lint
 pnpm run typecheck
 pnpm run test
-```
-
-Run the game against the local Cloudflare runtime:
-
-```bash
 pnpm run test:integration
 ```
 
-This command builds Nuxt and uses the simulator included with Wrangler. Tests cover room isolation, capacity, reveal coordination, disconnects, validation, and recovery after forced hibernation.
+The integration suite serves the packaged Worker and static assets from `.cloudflare/output` using Miniflare. It exercises room isolation, capacity, reveals, disconnects, and WebSocket recovery after hibernation.
 
 ## Deployment
 
-Sign in to Cloudflare and deploy:
+`pnpm run build` runs Nuxt first, then Cloudflare's Vite plugin packages the generated Worker and assets. Use the package scripts rather than bare `cf build`: when the CLI detects Nuxt, it only runs the Nuxt build.
 
-```bash
-pnpx wrangler login
-pnpm run deploy
-```
+After signing in with `pnpm exec cf auth login`, run `pnpm run deploy` for production or `pnpm run deploy:preview` for a branch preview. Both commands use the project's locked `cf` CLI.
 
-The configuration in `wrangler.jsonc` binds `GAME_ROOMS` to the `GameRoom` export from `server/server.ts` and creates its SQLite-backed namespace. Nitro routes `/ws` to the object for the normalized room code. Cloudflare serves the static assets.
+For Workers Builds, clear the separate build command and use these deploy commands, which already build the project:
 
-To validate the deployment bundle without publishing it, run:
+| Branch setting          | Deploy command            |
+| ----------------------- | ------------------------- |
+| Production              | `pnpm run deploy`         |
+| Non-production previews | `pnpm run deploy:preview` |
 
-```bash
-pnpm run build
-pnpx wrangler deploy --dry-run
-```
-
-After changing Cloudflare bindings, regenerate the types with `pnpm run cf:types`. The install preparation step also generates these types.
+[cloudflare.config.ts](cloudflare.config.ts) keeps the existing `spiele` Worker and SQLite-backed `GameRoom` class. The Worker accesses rooms through its own exports, so each Cloudflare preview gets its own namespace without pointing at production. After editing the config, regenerate runtime types with `pnpm run cf:types`.
