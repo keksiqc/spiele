@@ -14,6 +14,10 @@ const mf = new Miniflare({
         name: 'spiele',
         compatibilityDate: '2026-09-07',
         compatibilityFlags: ['nodejs_compat'],
+        assets: {
+          directory: resolve('.output/public'),
+          hasUserWorker: true,
+        },
         manifest: {
           mainModule: 'index.mjs',
           modulesRoot,
@@ -31,6 +35,7 @@ const mf = new Miniflare({
           GameRoom: { type: 'durable-object', storage: 'sqlite' },
         },
         env: {
+          ASSETS: { type: 'assets' },
           GAME_ROOMS: { type: 'durable-object', worker: 'spiele', exportName: 'GameRoom' },
         },
       },
@@ -93,9 +98,25 @@ describe('cloudflare game rooms', () => {
       roomState: 'durable-object',
       websocketMode: 'crossws-cloudflare',
     })
+  })
+
+  it('serves the game page and the compiled client assets referenced by it', async () => {
     const page = await mf.dispatchFetch('https://game.test/assoziationsspiel')
     expect(page.status).toBe(200)
-    expect(await page.text()).toContain('<html')
+    const html = await page.text()
+    const entry = /<script type="module" src="(\/_nuxt\/[^"]+\.js)"/.exec(html)?.[1]
+    const stylesheet = /<link rel="stylesheet" href="(\/_nuxt\/[^"]+\.css)"/.exec(html)?.[1]
+    expect(entry).toBeDefined()
+    expect(stylesheet).toBeDefined()
+
+    const [js, css] = await Promise.all([
+      mf.dispatchFetch(`https://game.test${entry}`),
+      mf.dispatchFetch(`https://game.test${stylesheet}`),
+    ])
+    expect(js.status).toBe(200)
+    expect(js.headers.get('content-type')).toMatch(/javascript/)
+    expect(css.status).toBe(200)
+    expect(css.headers.get('content-type')).toContain('text/css')
   })
 
   it('shares normalized rooms, rejects a third player, and isolates other rooms', async () => {
