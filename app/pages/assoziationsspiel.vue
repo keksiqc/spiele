@@ -274,9 +274,19 @@ useHead({
             />
             {{ connectionLabel }}
           </span>
-          <button type="button" class="btn btn-ghost" @click="leaveRoom">
-            {{ $ts('game.leave') }}
-          </button>
+          <div class="flex flex-wrap justify-end gap-2">
+            <button
+              v-if="!connected && !connecting"
+              type="button"
+              class="btn btn-secondary"
+              @click="joinRoom(roomId)"
+            >
+              {{ $ts('game.reconnect') }}
+            </button>
+            <button type="button" class="btn btn-ghost" @click="leaveRoom">
+              {{ $ts('game.leave') }}
+            </button>
+          </div>
         </div>
 
         <div
