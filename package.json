@@ -21,7 +21,7 @@
     "prepare": "nuxt prepare && tinyhooks && skills sync -a universal -y --exclude @x18n/cli && wrangler types"
   },
   "dependencies": {
-    "nitro": "3.0.261211-rc"
+    "nitro": "3.0.26122300"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
