@@ -24,7 +24,7 @@
     "nitro": "3.0.26122300"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "^10.0.0",
+    "@antfu/eslint-config": "^11.0.0",
     "@antfu/skills": "^0.1.5",
     "@iconify-json/lucide": "^1.2.166",
     "@nuxt/eslint": "^1.17.0",
